@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- SAKIΞ Téléphone. Pas d'accès à Internet (principe fondateur, comme le lanceur). -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Appli téléphone par défaut : notification d'appel (entrant en plein écran), écran éteint à l'oreille. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Notification d'appel "au premier plan" : la pastille d'appel dans la barre d'état, depuis toutes les applis. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <!-- Accordée d'office à l'appli téléphone par défaut : reconnaître le numéro de la messagerie vocale. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Appels récents (accordée d'office à l'appli téléphone par défaut). -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- Mettre / retirer l'étoile des favoris sur un contact (accordée d'office à l'appli téléphone par défaut). -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <!-- Supprimer une ligne de l'historique (accordée d'office à l'appli téléphone par défaut). -->
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+
+    <application
+        android:icon="@mipmap/icone"
+        android:roundIcon="@mipmap/icone"
+        android:label="Saku"
+        android:allowBackup="false"
+        android:localeConfig="@xml/locales_config"
+        android:theme="@style/Theme.Sakixi">
+        <activity
+            android:name=".TelephoneActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Exigé par Android pour pouvoir devenir l'appli téléphone par défaut : ouvrir le clavier,
+                 avec ou sans numéro ("tel:"). -->
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- "Voir l'historique des appels" (toucher la notification d'appel manqué d'Android) : onglet RÉCENTS. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.dir/calls" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tel" />
+            </intent-filter>
+        </activity>
+
+        <!-- L'écran d'appel : par-dessus l'écran verrouillé, une seule instance, hors des applis récentes. -->
+        <activity
+            android:name=".AppelActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:taskAffinity="app.sakixi.telephone.appel"
+            android:screenOrientation="portrait" />
+
+        <!-- Android confie les appels à ce service quand SAKIΞ Téléphone est l'appli téléphone par défaut.
+             Pas de "IN_CALL_SERVICE_RINGING" : la sonnerie reste jouée par Android. -->
+        <service
+            android:name=".AppelService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE"
+            android:foregroundServiceType="phoneCall">
+            <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
+
+        <receiver android:name=".ActionAppel" android:exported="false" />
+
+        <!-- Filtre des inconnus : Android demande à ce service, pour chaque appel entrant, s'il doit sonner.
+             Ne répond que d'après les contacts et le journal d'appels du téléphone (rien ne sort). -->
+        <service
+            android:name=".FiltreAppels"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>
